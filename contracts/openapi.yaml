@@ -1,0 +1,94 @@
+openapi: 3.1.0
+info:
+  title: Readback Trainer API
+  version: 0.1.0
+paths:
+  /api/scenarios:
+    get:
+      summary: List the scenarios
+      responses:
+        "200":
+          description: Scenarios in display order
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Scenario" } }
+  /api/scenarios/{id}/audio:
+    get:
+      summary: Hear the clearance
+      parameters: [{ $ref: "#/components/parameters/ScenarioId" }]
+      responses:
+        "200": { description: Speech, content: { audio/wav: {} } }
+        "404": { $ref: "#/components/responses/Error" }
+        "502": { $ref: "#/components/responses/Error" }
+  /api/scenarios/{id}/attempts:
+    post:
+      summary: Submit a readback, spoken or typed
+      parameters: [{ $ref: "#/components/parameters/ScenarioId" }]
+      requestBody:
+        required: true
+        content:
+          audio/wav: {}
+          application/json:
+            schema: { type: object, required: [text], properties: { text: { type: string } } }
+      responses:
+        "201":
+          description: The scored attempt
+          content: { application/json: { schema: { $ref: "#/components/schemas/Attempt" } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "502": { $ref: "#/components/responses/Error" }
+  /api/attempts:
+    get:
+      summary: The 20 most recent attempts
+      responses:
+        "200":
+          description: Newest first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Attempt" } }
+components:
+  parameters:
+    ScenarioId: { name: id, in: path, required: true, schema: { type: string } }
+  responses:
+    Error:
+      description: A message that is safe to show
+      content:
+        application/json:
+          schema: { type: object, properties: { error: { type: string } } }
+  schemas:
+    Scenario:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+        callsign: { type: string }
+        clearance: { type: string }
+        elements:
+          type: array
+          items:
+            type: object
+            properties:
+              label: { type: string }
+              accept: { type: array, items: { type: string } }
+              critical: { type: boolean }
+    Attempt:
+      type: object
+      properties:
+        id: { type: integer }
+        scenario_id: { type: string }
+        transcript: { type: string }
+        created_at: { type: string, format: date-time }
+        passed: { type: boolean }
+        score: { type: integer, minimum: 0, maximum: 100 }
+        results:
+          type: array
+          items:
+            type: object
+            properties:
+              label: { type: string }
+              ok: { type: boolean }
+              critical: { type: boolean }
+        feedback: { type: string }
+        source: { type: string, enum: [ai, rules] }
