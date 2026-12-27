@@ -1,0 +1,38 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        path: [services/api, services/coach, services/speech, web]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build --target test ${{ matrix.path }}
+
+  smoke:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: cp .env.example .env
+      - run: docker compose up -d --build --wait
+      - name: The clearance can be spoken
+        run: curl -fsS -o clearance.wav localhost:8080/api/scenarios/climb/audio && test -s clearance.wav
+      - name: A correct typed readback passes
+        run: |
+          curl -fsS localhost:8080/api/scenarios/climb/attempts -H 'Content-Type: application/json' \
+            -d '{"text":"climb and maintain 5000, Cessna 345AB"}' | tee result.json
+          grep -q '"passed":true' result.json
+      - if: failure()
+        run: docker compose logs

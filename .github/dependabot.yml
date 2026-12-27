@@ -1,0 +1,14 @@
+version: 2
+updates:
+  - { package-ecosystem: gomod, directory: /services/api, schedule: { interval: weekly } }
+  - package-ecosystem: pip
+    directories: [/services/speech, /services/coach]
+    schedule: { interval: weekly }
+    ignore:
+      # Version 2 cannot run our voice model. See services/speech/requirements.txt
+      - { dependency-name: sherpa-onnx, update-types: ["version-update:semver-major"] }
+  - { package-ecosystem: npm, directory: /web, schedule: { interval: weekly } }
+  - package-ecosystem: docker
+    directories: [/services/api, /services/speech, /services/coach, /web]
+    schedule: { interval: weekly }
+  - { package-ecosystem: github-actions, directory: /, schedule: { interval: weekly } }

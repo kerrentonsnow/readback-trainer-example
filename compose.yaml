@@ -1,0 +1,57 @@
+# Five services. Only "web" is reachable from your Mac, on http://localhost:8080
+name: readback-trainer
+
+services:
+  web:
+    build: ./web
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      api: { condition: service_healthy }
+
+  api:
+    build: ./services/api
+    environment:
+      DATABASE_URL: postgres://trainer:${POSTGRES_PASSWORD:?copy .env.example to .env}@db:5432/trainer?sslmode=disable
+      SPEECH_URL: http://speech:8000
+      COACH_URL: http://coach:8000
+    depends_on:
+      db: { condition: service_healthy }
+      speech: { condition: service_healthy }
+      coach: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "/api", "healthcheck"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  speech:
+    build: ./services/speech
+    healthcheck: &python-health
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/healthz')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 20s
+
+  coach:
+    build: ./services/coach
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      COACH_MODEL: ${COACH_MODEL:-claude-haiku-5-5}
+    healthcheck: *python-health
+
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: trainer
+      POSTGRES_DB: trainer
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env}
+    volumes: ["dbdata:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U trainer"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  dbdata:
