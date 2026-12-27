@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Readback Trainer</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Readback Trainer</h1>
+      <p>Teaching example. Not for operational use.</p>
+    </header>
+    <main>
+      <nav id="scenarios" aria-label="Scenarios"></nav>
+      <section>
+        <h2 id="title"></h2>
+        <p>You are <strong id="callsign"></strong>. Listen, then read it back.</p>
+        <div class="row">
+          <button id="play">Play clearance</button>
+          <button id="record" class="primary">Start recording</button>
+        </div>
+        <details>
+          <summary>Show the clearance text</summary>
+          <p id="clearance"></p>
+        </details>
+        <form id="typed">
+          <label for="text">No microphone? Type your readback</label>
+          <div class="row"><input id="text" autocomplete="off" /><button>Check</button></div>
+        </form>
+        <p id="status" role="status"></p>
+        <div id="result"></div>
+      </section>
+      <aside>
+        <h2>Recent attempts</h2>
+        <ol id="history"></ol>
+      </aside>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
