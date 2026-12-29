@@ -1,5 +1,5 @@
 # Download the models once. Checksums prove we got the exact files we tested.
-FROM python:3.13-slim AS models
+FROM python:3.15-slim AS models
 RUN apt-get update && apt-get install -y curl bzip2
 WORKDIR /models
 RUN curl -fsSL -o w.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-base.en.tar.bz2 \
@@ -10,7 +10,7 @@ RUN curl -fsSL -o p.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/downl
  && echo "9e3febfacf0abf4270172d2958bcec246032b7e88efc2720840cc80c93de334e  p.tar.bz2" | sha256sum -c \
  && tar xjf p.tar.bz2 && rm p.tar.bz2
 
-FROM python:3.13-slim AS base
+FROM python:3.15-slim AS base
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
